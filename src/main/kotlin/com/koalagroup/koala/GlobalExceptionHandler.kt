@@ -1,9 +1,14 @@
 package com.koalagroup.koala
 
+import com.koalagroup.koala.domain.exceptions.CaptainAlreadyInEventException
 import com.koalagroup.koala.domain.exceptions.ForbiddenOperationException
 import com.koalagroup.koala.domain.exceptions.InvalidQueryException
 import com.koalagroup.koala.domain.exceptions.InvalidRoleException
 import com.koalagroup.koala.domain.exceptions.LastAdminException
+import com.koalagroup.koala.domain.exceptions.TeamEventNotFoundException
+import com.koalagroup.koala.domain.exceptions.TeamLimitReachedException
+import com.koalagroup.koala.domain.exceptions.TeamNameTakenException
+import com.koalagroup.koala.domain.exceptions.TeamRegistrationClosedException
 import com.koalagroup.koala.domain.exceptions.UserNotFoundException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -78,6 +83,26 @@ class GlobalExceptionHandler {
 
     @ExceptionHandler(LastAdminException::class)
     fun handleLastAdmin(ex: LastAdminException): ResponseEntity<Map<String, Any>> =
+        error(HttpStatus.CONFLICT, ex.message)
+
+    @ExceptionHandler(TeamEventNotFoundException::class)
+    fun handleTeamEventNotFound(ex: TeamEventNotFoundException): ResponseEntity<Map<String, Any>> =
+        error(HttpStatus.NOT_FOUND, ex.message)
+
+    @ExceptionHandler(TeamRegistrationClosedException::class)
+    fun handleTeamRegistrationClosed(ex: TeamRegistrationClosedException): ResponseEntity<Map<String, Any>> =
+        error(HttpStatus.BAD_REQUEST, ex.message)
+
+    @ExceptionHandler(TeamNameTakenException::class)
+    fun handleTeamNameTaken(ex: TeamNameTakenException): ResponseEntity<Map<String, Any>> =
+        error(HttpStatus.CONFLICT, ex.message)
+
+    @ExceptionHandler(CaptainAlreadyInEventException::class)
+    fun handleCaptainAlreadyInEvent(ex: CaptainAlreadyInEventException): ResponseEntity<Map<String, Any>> =
+        error(HttpStatus.CONFLICT, ex.message)
+
+    @ExceptionHandler(TeamLimitReachedException::class)
+    fun handleTeamLimitReached(ex: TeamLimitReachedException): ResponseEntity<Map<String, Any>> =
         error(HttpStatus.CONFLICT, ex.message)
 
     private fun error(status: HttpStatus, message: String?): ResponseEntity<Map<String, Any>> {
