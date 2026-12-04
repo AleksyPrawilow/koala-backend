@@ -2,6 +2,9 @@ CREATE TABLE events (
     id                    UUID PRIMARY KEY,
     name                  VARCHAR(255) NOT NULL,
     description           TEXT,
+    participant_category  VARCHAR(20)  NOT NULL,
+    max_teams             INTEGER      NOT NULL,
+    participant_notes     TEXT,
     status                VARCHAR(20)  NOT NULL DEFAULT 'DRAFT',
     start_date            DATE         NOT NULL,
     end_date              DATE         NOT NULL,
@@ -10,6 +13,8 @@ CREATE TABLE events (
     created_at            TIMESTAMPTZ  NOT NULL DEFAULT now(),
     updated_at            TIMESTAMPTZ  NOT NULL DEFAULT now(),
     CONSTRAINT fk_events_created_by FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_events_participant_category CHECK (participant_category IN ('PRIMARY', 'SECONDARY')),
+    CONSTRAINT chk_events_max_teams CHECK (max_teams > 0),
     CONSTRAINT chk_events_status CHECK (status IN ('DRAFT', 'PUBLISHED', 'FINISHED', 'ARCHIVED')),
     CONSTRAINT chk_events_dates CHECK (end_date >= start_date)
 );
