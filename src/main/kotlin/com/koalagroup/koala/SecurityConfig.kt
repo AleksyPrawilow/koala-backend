@@ -133,6 +133,7 @@ class SecurityConfig {
                 .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/teams/**").hasRole("USER")
+                .requestMatchers(HttpMethod.POST, "/api/events").hasAnyRole("ORGANISER", "ADMIN")
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/actuator/health").permitAll()
                 .requestMatchers("/api/roles").permitAll()

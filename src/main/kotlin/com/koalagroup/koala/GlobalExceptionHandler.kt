@@ -1,6 +1,9 @@
 package com.koalagroup.koala
 
 import com.koalagroup.koala.domain.exceptions.CaptainAlreadyInEventException
+import com.koalagroup.koala.domain.exceptions.EventNameTakenException
+import com.koalagroup.koala.domain.exceptions.EventNotFoundException
+import com.koalagroup.koala.domain.exceptions.FieldValidationException
 import com.koalagroup.koala.domain.exceptions.ForbiddenOperationException
 import com.koalagroup.koala.domain.exceptions.InvalidQueryException
 import com.koalagroup.koala.domain.exceptions.InvalidRoleException
@@ -32,6 +35,17 @@ class GlobalExceptionHandler {
                 "status" to 400,
                 "error" to "Validation Failed",
                 "fields" to fieldErrors
+            )
+        )
+    }
+
+    @ExceptionHandler(FieldValidationException::class)
+    fun handleFieldValidation(ex: FieldValidationException): ResponseEntity<Map<String, Any>> {
+        return ResponseEntity.badRequest().body(
+            mapOf(
+                "status" to 400,
+                "error" to "Validation Failed",
+                "fields" to ex.fields
             )
         )
     }
@@ -83,6 +97,14 @@ class GlobalExceptionHandler {
 
     @ExceptionHandler(LastAdminException::class)
     fun handleLastAdmin(ex: LastAdminException): ResponseEntity<Map<String, Any>> =
+        error(HttpStatus.CONFLICT, ex.message)
+
+    @ExceptionHandler(EventNotFoundException::class)
+    fun handleEventNotFound(ex: EventNotFoundException): ResponseEntity<Map<String, Any>> =
+        error(HttpStatus.NOT_FOUND, ex.message)
+
+    @ExceptionHandler(EventNameTakenException::class)
+    fun handleEventNameTaken(ex: EventNameTakenException): ResponseEntity<Map<String, Any>> =
         error(HttpStatus.CONFLICT, ex.message)
 
     @ExceptionHandler(TeamEventNotFoundException::class)
