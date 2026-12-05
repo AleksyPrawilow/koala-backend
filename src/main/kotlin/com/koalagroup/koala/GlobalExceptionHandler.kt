@@ -2,6 +2,7 @@ package com.koalagroup.koala
 
 import com.koalagroup.koala.domain.exceptions.CaptainAlreadyInEventException
 import com.koalagroup.koala.domain.exceptions.EventNameTakenException
+import com.koalagroup.koala.domain.exceptions.EventNewsNotFoundException
 import com.koalagroup.koala.domain.exceptions.EventNotFoundException
 import com.koalagroup.koala.domain.exceptions.FieldValidationException
 import com.koalagroup.koala.domain.exceptions.ForbiddenOperationException
@@ -89,6 +90,10 @@ class GlobalExceptionHandler {
 
     @ExceptionHandler(UserNotFoundException::class)
     fun handleUserNotFound(ex: UserNotFoundException): ResponseEntity<Map<String, Any>> =
+        error(HttpStatus.NOT_FOUND, ex.message)
+
+    @ExceptionHandler(EventNewsNotFoundException::class)
+    fun handleEventNewsNotFound(ex: EventNewsNotFoundException): ResponseEntity<Map<String, Any>> =
         error(HttpStatus.NOT_FOUND, ex.message)
 
     @ExceptionHandler(ForbiddenOperationException::class)
