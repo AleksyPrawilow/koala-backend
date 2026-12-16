@@ -47,4 +47,5 @@ class PostgresAnswerEntity(
 interface PostgresAnswerJpaRepository : JpaRepository<PostgresAnswerEntity, UUID> {
     fun findByTeamIdAndTaskId(teamId: UUID, taskId: UUID): PostgresAnswerEntity?
     fun findAllByTeamIdOrderByCreatedAtAscIdAsc(teamId: UUID): List<PostgresAnswerEntity>
+    fun existsByTaskId(taskId: UUID): Boolean
 }

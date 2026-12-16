@@ -4,6 +4,7 @@ import com.koalagroup.koala.domain.exceptions.CaptainAlreadyInEventException
 import com.koalagroup.koala.domain.exceptions.EventNameTakenException
 import com.koalagroup.koala.domain.exceptions.EventNewsNotFoundException
 import com.koalagroup.koala.domain.exceptions.EventNotFoundException
+import com.koalagroup.koala.domain.exceptions.EventStageNotFoundException
 import com.koalagroup.koala.domain.exceptions.FieldValidationException
 import com.koalagroup.koala.domain.exceptions.ForbiddenOperationException
 import com.koalagroup.koala.domain.exceptions.InvalidQueryException
@@ -13,6 +14,8 @@ import com.koalagroup.koala.domain.exceptions.TeamEventNotFoundException
 import com.koalagroup.koala.domain.exceptions.TeamLimitReachedException
 import com.koalagroup.koala.domain.exceptions.TeamNameTakenException
 import com.koalagroup.koala.domain.exceptions.TeamRegistrationClosedException
+import com.koalagroup.koala.domain.exceptions.TaskHasAnswersException
+import com.koalagroup.koala.domain.exceptions.TaskNotFoundException
 import com.koalagroup.koala.domain.exceptions.UserNotFoundException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -107,6 +110,18 @@ class GlobalExceptionHandler {
     @ExceptionHandler(EventNotFoundException::class)
     fun handleEventNotFound(ex: EventNotFoundException): ResponseEntity<Map<String, Any>> =
         error(HttpStatus.NOT_FOUND, ex.message)
+
+    @ExceptionHandler(EventStageNotFoundException::class)
+    fun handleEventStageNotFound(ex: EventStageNotFoundException): ResponseEntity<Map<String, Any>> =
+        error(HttpStatus.NOT_FOUND, ex.message)
+
+    @ExceptionHandler(TaskNotFoundException::class)
+    fun handleTaskNotFound(ex: TaskNotFoundException): ResponseEntity<Map<String, Any>> =
+        error(HttpStatus.NOT_FOUND, ex.message)
+
+    @ExceptionHandler(TaskHasAnswersException::class)
+    fun handleTaskHasAnswers(ex: TaskHasAnswersException): ResponseEntity<Map<String, Any>> =
+        error(HttpStatus.CONFLICT, ex.message)
 
     @ExceptionHandler(EventNameTakenException::class)
     fun handleEventNameTaken(ex: EventNameTakenException): ResponseEntity<Map<String, Any>> =
