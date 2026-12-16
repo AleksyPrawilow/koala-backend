@@ -1,5 +1,8 @@
 package com.koalagroup.koala
 
+import com.koalagroup.koala.domain.entities.Event
+import com.koalagroup.koala.domain.entities.EventStatus
+import com.koalagroup.koala.domain.entities.ParticipantCategory
 import com.koalagroup.koala.domain.entities.Role
 import com.koalagroup.koala.domain.entities.User
 import com.koalagroup.koala.infrastructure.database.postgres.entities.PostgresEventJpaRepository
@@ -29,6 +32,8 @@ import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.context.WebApplicationContext
+import java.time.LocalDate
+import java.time.OffsetDateTime
 import java.util.UUID
 import kotlin.test.assertEquals
 
@@ -228,5 +233,63 @@ class EventsTests {
     fun `malformed event id returns 400`() {
         mockMvc.perform(get("/api/events/{id}", "not-a-uuid").with(user(organiser.toString()).roles("USER")))
             .andExpect(status().isBadRequest)
+    }
+
+    // ---- list
+
+    private fun saveEvent(
+        name: String,
+        status: EventStatus,
+        startDate: LocalDate,
+        endDate: LocalDate = startDate.plusMonths(2)
+    ) {
+        eventJpaRepository.save(
+            Event(
+                name = name,
+                participantCategory = ParticipantCategory.PRIMARY,
+                maxTeams = 30,
+                status = status,
+                startDate = startDate,
+                endDate = endDate,
+                registrationDeadline = OffsetDateTime.parse("${startDate}T23:59:00+01:00"),
+                createdBy = organiser
+            ).toEntity()
+        )
+    }
+
+    @Test
+    fun `anonymous request to list events is rejected`() {
+        mockMvc.perform(get("/api/events"))
+            .andExpect(status().isUnauthorized)
+    }
+
+    @Test
+    fun `authenticated user gets only published events ordered by start date`() {
+        saveEvent("Draft Event", EventStatus.DRAFT, LocalDate.of(2026, 2, 1))
+        saveEvent("Finished Event", EventStatus.FINISHED, LocalDate.of(2025, 10, 1))
+        saveEvent("Archived Event", EventStatus.ARCHIVED, LocalDate.of(2025, 1, 1))
+        saveEvent("Later Published Event", EventStatus.PUBLISHED, LocalDate.of(2026, 10, 15))
+        saveEvent("Earlier Published Event", EventStatus.PUBLISHED, LocalDate.of(2026, 3, 1))
+        entityManager.flush()
+        entityManager.clear()
+
+        mockMvc.perform(get("/api/events").with(user(organiser.toString()).roles("USER")))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.length()").value(2))
+            .andExpect(jsonPath("$[0].name").value("Earlier Published Event"))
+            .andExpect(jsonPath("$[0].status").value("PUBLISHED"))
+            .andExpect(jsonPath("$[1].name").value("Later Published Event"))
+            .andExpect(jsonPath("$[1].status").value("PUBLISHED"))
+    }
+
+    @Test
+    fun `list events returns empty array when no published events exist`() {
+        saveEvent("Only Draft", EventStatus.DRAFT, LocalDate.of(2026, 4, 1))
+        entityManager.flush()
+        entityManager.clear()
+
+        mockMvc.perform(get("/api/events").with(user(organiser.toString()).roles("USER")))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.length()").value(0))
     }
 }

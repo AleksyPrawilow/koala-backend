@@ -1,6 +1,7 @@
 package com.koalagroup.koala.domain.services
 
 import com.koalagroup.koala.domain.entities.Event
+import com.koalagroup.koala.domain.entities.EventStatus
 import com.koalagroup.koala.domain.exceptions.EventNameTakenException
 import com.koalagroup.koala.domain.exceptions.EventNotFoundException
 import com.koalagroup.koala.domain.exceptions.FieldValidationException
@@ -32,6 +33,10 @@ class EventService(
     @Transactional(readOnly = true)
     fun getById(id: UUID): Event =
         eventRepository.findById(id) ?: throw EventNotFoundException("Event $id was not found.")
+
+    @Transactional(readOnly = true)
+    fun listPublished(): List<Event> =
+        eventRepository.findByStatusOrderByStartDateAsc(EventStatus.PUBLISHED)
 
     private fun validateDates(event: Event) {
         val errors = mutableMapOf<String, String>()

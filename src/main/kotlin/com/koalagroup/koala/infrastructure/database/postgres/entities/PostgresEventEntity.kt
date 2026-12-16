@@ -69,4 +69,5 @@ class PostgresEventEntity(
 
 interface PostgresEventJpaRepository : JpaRepository<PostgresEventEntity, UUID> {
     fun existsByNameIgnoreCase(name: String): Boolean
+    fun findAllByStatusOrderByStartDateAscNameAsc(status: EventStatus): List<PostgresEventEntity>
 }
