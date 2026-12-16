@@ -6,6 +6,7 @@ import com.koalagroup.koala.api.dto.ReorderTasksRequest
 import com.koalagroup.koala.api.dto.TaskDto
 import com.koalagroup.koala.api.dto.UpdateTaskRequest
 import com.koalagroup.koala.api.dto.toDto
+import com.koalagroup.koala.api.dto.toParticipantDto
 import com.koalagroup.koala.domain.exceptions.FieldValidationException
 import com.koalagroup.koala.domain.services.TaskService
 import io.swagger.v3.oas.annotations.Operation
@@ -54,18 +55,30 @@ class TasksController(
 
     @GetMapping("/{eventId}/tasks")
     @Operation(summary = "List event tasks ordered by stage and task position")
-    fun list(@PathVariable eventId: UUID): List<TaskDto> =
-        taskService.listByEvent(eventId, currentActor.id(), currentActor.hasRole("ADMIN"))
-            .map { it.toDto(eventId) }
+    fun list(@PathVariable eventId: UUID): List<*> {
+        val actorId = currentActor.id()
+        return if (canManageTasks()) {
+            taskService.listByEvent(eventId, actorId, currentActor.hasRole("ADMIN"))
+                .map { it.toDto(eventId) }
+        } else {
+            taskService.listForParticipant(eventId, actorId).map { it.toParticipantDto(eventId) }
+        }
+    }
 
     @GetMapping("/{eventId}/tasks/{taskId}")
     @Operation(summary = "Get a task")
     fun get(
         @PathVariable eventId: UUID,
         @PathVariable taskId: UUID
-    ): TaskDto =
-        taskService.getById(eventId, taskId, currentActor.id(), currentActor.hasRole("ADMIN"))
-            .toDto(eventId)
+    ): Any {
+        val actorId = currentActor.id()
+        return if (canManageTasks()) {
+            taskService.getById(eventId, taskId, actorId, currentActor.hasRole("ADMIN"))
+                .toDto(eventId)
+        } else {
+            taskService.getForParticipant(eventId, taskId, actorId).toParticipantDto(eventId)
+        }
+    }
 
     @PutMapping("/{eventId}/tasks/{taskId}")
     @Operation(summary = "Update a task")
@@ -109,4 +122,7 @@ class TasksController(
             actorId = currentActor.id(),
             isAdmin = currentActor.hasRole("ADMIN")
         ).map { it.toDto(eventId) }
+
+    private fun canManageTasks(): Boolean =
+        currentActor.hasRole("ADMIN") || currentActor.hasRole("ORGANISER")
 }

@@ -51,6 +51,13 @@ class TeamServiceTests {
         override fun findByCaptainId(captainId: UUID): List<Team> =
             teams.filter { it.captainId == captainId }
 
+        override fun existsByEventIdAndCaptainIdAndStatus(
+            eventId: UUID,
+            captainId: UUID,
+            status: TeamStatus
+        ): Boolean =
+            teams.any { it.eventId == eventId && it.captainId == captainId && it.status == status }
+
         override fun existsByEventIdAndNameIgnoreCase(eventId: UUID, name: String): Boolean =
             teams.any { it.eventId == eventId && it.name.equals(name, ignoreCase = true) }
 

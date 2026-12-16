@@ -50,6 +50,16 @@ data class TaskDto(
     val updatedAt: Instant?
 )
 
+data class ParticipantTaskDto(
+    val id: UUID,
+    val eventId: UUID,
+    val stageId: UUID,
+    val title: String,
+    val description: String?,
+    val sortOrder: Int,
+    val autoCheck: Boolean
+)
+
 fun Task.toDto(eventId: UUID): TaskDto =
     TaskDto(
         id = id ?: error("Task id must not be null when mapping to TaskDto"),
@@ -62,4 +72,15 @@ fun Task.toDto(eventId: UUID): TaskDto =
         expectedAnswer = expectedAnswer,
         createdAt = createdAt,
         updatedAt = updatedAt
+    )
+
+fun Task.toParticipantDto(eventId: UUID): ParticipantTaskDto =
+    ParticipantTaskDto(
+        id = id ?: error("Task id must not be null when mapping to ParticipantTaskDto"),
+        eventId = eventId,
+        stageId = stageId,
+        title = title,
+        description = description,
+        sortOrder = sortOrder,
+        autoCheck = autoCheck
     )

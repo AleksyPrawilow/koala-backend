@@ -65,6 +65,7 @@ class PostgresTeamEntity(
 
 interface PostgresTeamJpaRepository : JpaRepository<PostgresTeamEntity, UUID> {
     fun findByCaptainIdOrderByCreatedAtDesc(captainId: UUID): List<PostgresTeamEntity>
+    fun existsByEventIdAndCaptainIdAndStatus(eventId: UUID, captainId: UUID, status: TeamStatus): Boolean
     fun existsByEventIdAndNameIgnoreCase(eventId: UUID, name: String): Boolean
     fun existsByEventIdAndCaptainId(eventId: UUID, captainId: UUID): Boolean
     fun countByEventId(eventId: UUID): Long

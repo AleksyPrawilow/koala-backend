@@ -1,6 +1,7 @@
 package com.koalagroup.koala.domain.services
 
 import com.koalagroup.koala.domain.entities.Task
+import com.koalagroup.koala.domain.entities.TeamStatus
 import com.koalagroup.koala.domain.exceptions.EventNotFoundException
 import com.koalagroup.koala.domain.exceptions.EventStageNotFoundException
 import com.koalagroup.koala.domain.exceptions.FieldValidationException
@@ -10,6 +11,7 @@ import com.koalagroup.koala.domain.exceptions.TaskNotFoundException
 import com.koalagroup.koala.domain.repositories.AnswerRepository
 import com.koalagroup.koala.domain.repositories.EventRepository
 import com.koalagroup.koala.domain.repositories.EventStageRepository
+import com.koalagroup.koala.domain.repositories.TeamRepository
 import com.koalagroup.koala.domain.repositories.TaskRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -20,7 +22,8 @@ class TaskService(
     private val eventRepository: EventRepository,
     private val eventStageRepository: EventStageRepository,
     private val taskRepository: TaskRepository,
-    private val answerRepository: AnswerRepository
+    private val answerRepository: AnswerRepository,
+    private val teamRepository: TeamRepository
 ) {
     @Transactional
     fun create(
@@ -59,13 +62,24 @@ class TaskService(
     @Transactional(readOnly = true)
     fun listByEvent(eventId: UUID, actorId: UUID?, isAdmin: Boolean): List<Task> {
         requireEventAccess(eventId, actorId, isAdmin)
-        return eventStageRepository.findByEventIdInOrder(eventId)
-            .flatMap { taskRepository.findByStageIdInOrder(it.id!!) }
+        return listEventTasks(eventId)
+    }
+
+    @Transactional(readOnly = true)
+    fun listForParticipant(eventId: UUID, actorId: UUID?): List<Task> {
+        requireParticipantAccess(eventId, actorId)
+        return listEventTasks(eventId)
     }
 
     @Transactional(readOnly = true)
     fun getById(eventId: UUID, taskId: UUID, actorId: UUID?, isAdmin: Boolean): Task {
         requireEventAccess(eventId, actorId, isAdmin)
+        return findTaskInEvent(eventId, taskId)
+    }
+
+    @Transactional(readOnly = true)
+    fun getForParticipant(eventId: UUID, taskId: UUID, actorId: UUID?): Task {
+        requireParticipantAccess(eventId, actorId)
         return findTaskInEvent(eventId, taskId)
     }
 
@@ -144,6 +158,21 @@ class TaskService(
             throw TaskNotFoundException("Task $taskId was not found in event $eventId.")
         }
         return task
+    }
+
+    private fun listEventTasks(eventId: UUID): List<Task> =
+        eventStageRepository.findByEventIdInOrder(eventId)
+            .flatMap { taskRepository.findByStageIdInOrder(it.id!!) }
+
+    private fun requireParticipantAccess(eventId: UUID, actorId: UUID?) {
+        if (eventRepository.findById(eventId) == null) {
+            throw EventNotFoundException("Event $eventId was not found.")
+        }
+        if (actorId == null ||
+            !teamRepository.existsByEventIdAndCaptainIdAndStatus(eventId, actorId, TeamStatus.APPROVED)
+        ) {
+            throw ForbiddenOperationException("Only the captain of an approved team in this event can view its tasks.")
+        }
     }
 
     private fun requireEventAccess(eventId: UUID, actorId: UUID?, isAdmin: Boolean) {

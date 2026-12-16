@@ -208,6 +208,84 @@ class TasksControllerTests {
     }
 
     @Test
+    fun `approved team captain can view tasks without expected answers`() {
+        val ownerId = seedUser()
+        val captainId = seedUser("USER")
+        val eventId = seedEvent(ownerId)
+        val stageId = seedStage(eventId)
+        val taskId = taskIds(
+            createTask(
+                eventId,
+                stageId,
+                ownerId,
+                "Visible task",
+                expectedAnswer = "secret answer",
+                autoCheck = true
+            ).andReturn().response.contentAsString
+        ).single()
+        jdbc.update(
+            """
+            INSERT INTO teams (id, event_id, school_id, name, captain_id, status)
+            VALUES (?, ?, ?, 'Approved team', ?, 'APPROVED')
+            """.trimIndent(),
+            UUID.randomUUID(),
+            eventId,
+            UUID.randomUUID(),
+            captainId
+        )
+
+        val participantList = mockMvc.perform(
+            get("/api/events/{eventId}/tasks", eventId)
+                .with(user(captainId.toString()).roles("USER"))
+        ).andReturn()
+        val participantItem = mockMvc.perform(
+            get("/api/events/{eventId}/tasks/{taskId}", eventId, taskId)
+                .with(user(captainId.toString()).roles("USER"))
+        ).andReturn()
+        val participantCreate = createTask(eventId, stageId, captainId, "Participant-created task", role = "USER").andReturn()
+        val organiserList = mockMvc.perform(
+            get("/api/events/{eventId}/tasks", eventId)
+                .with(user(ownerId.toString()).roles("ORGANISER"))
+        ).andReturn()
+
+        assertEquals(HttpStatus.OK.value(), participantList.response.status)
+        assertTrue(participantList.response.contentAsString.contains("\"title\":\"Visible task\""))
+        assertTrue(participantList.response.contentAsString.contains("\"autoCheck\":true"))
+        assertTrue(!participantList.response.contentAsString.contains("expectedAnswer"))
+        assertTrue(!participantList.response.contentAsString.contains("secret answer"))
+        assertEquals(HttpStatus.OK.value(), participantItem.response.status)
+        assertTrue(!participantItem.response.contentAsString.contains("expectedAnswer"))
+        assertEquals(HttpStatus.FORBIDDEN.value(), participantCreate.response.status)
+        assertTrue(organiserList.response.contentAsString.contains("\"expectedAnswer\":\"secret answer\""))
+    }
+
+    @Test
+    fun `captain of pending or unrelated team cannot view event tasks`() {
+        val ownerId = seedUser()
+        val captainId = seedUser("USER")
+        val eventId = seedEvent(ownerId)
+        val stageId = seedStage(eventId)
+        createTask(eventId, stageId, ownerId, "Task")
+        jdbc.update(
+            """
+            INSERT INTO teams (id, event_id, school_id, name, captain_id, status)
+            VALUES (?, ?, ?, 'Pending team', ?, 'PENDING')
+            """.trimIndent(),
+            UUID.randomUUID(),
+            eventId,
+            UUID.randomUUID(),
+            captainId
+        )
+
+        val response = mockMvc.perform(
+            get("/api/events/{eventId}/tasks", eventId)
+                .with(user(captainId.toString()).roles("USER"))
+        ).andReturn()
+
+        assertEquals(HttpStatus.FORBIDDEN.value(), response.response.status)
+    }
+
+    @Test
     fun `invalid stage auto-check and order are rejected`() {
         val ownerId = seedUser()
         val eventId = seedEvent(ownerId)
