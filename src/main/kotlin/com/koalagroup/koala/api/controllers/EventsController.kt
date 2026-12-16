@@ -48,6 +48,21 @@ class EventsController(
         return ResponseEntity.created(URI.create("/api/events/${event.id}")).body(event)
     }
 
+    @GetMapping
+    @Operation(
+        summary = "List published events",
+        description = "Returns all published events ordered by start date ascending."
+    )
+    @ApiResponses(
+        value = [
+            ApiResponse(responseCode = "200", description = "Published events."),
+            ApiResponse(responseCode = "401", description = "Not logged in.")
+        ]
+    )
+    fun listEvents(): ResponseEntity<List<EventDto>> {
+        return ResponseEntity.ok(eventService.listPublished().map { it.toEventDto() })
+    }
+
     @GetMapping("{id}")
     @Operation(summary = "Get an event", description = "Returns the details of one event.")
     @ApiResponses(

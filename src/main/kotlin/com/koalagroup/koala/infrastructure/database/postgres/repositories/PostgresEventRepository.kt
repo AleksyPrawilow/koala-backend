@@ -1,6 +1,7 @@
 package com.koalagroup.koala.infrastructure.database.postgres.repositories
 
 import com.koalagroup.koala.domain.entities.Event
+import com.koalagroup.koala.domain.entities.EventStatus
 import com.koalagroup.koala.domain.repositories.EventRepository
 import com.koalagroup.koala.infrastructure.database.postgres.entities.PostgresEventJpaRepository
 import com.koalagroup.koala.infrastructure.database.postgres.mappers.toDomain
@@ -22,6 +23,11 @@ class PostgresEventRepository(
     @Transactional(readOnly = true)
     override fun findById(id: UUID): Event? {
         return jpaRepository.findById(id).map { it.toDomain() }.orElse(null)
+    }
+
+    @Transactional(readOnly = true)
+    override fun findByStatusOrderByStartDateAsc(status: EventStatus): List<Event> {
+        return jpaRepository.findAllByStatusOrderByStartDateAscNameAsc(status).map { it.toDomain() }
     }
 
     @Transactional(readOnly = true)
