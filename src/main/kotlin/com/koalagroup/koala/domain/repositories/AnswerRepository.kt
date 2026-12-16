@@ -8,4 +8,5 @@ interface AnswerRepository {
     fun findById(id: UUID): Answer?
     fun findByTeamIdAndTaskId(teamId: UUID, taskId: UUID): Answer?
     fun findByTeamId(teamId: UUID): List<Answer>
+    fun existsByTaskId(taskId: UUID): Boolean
 }

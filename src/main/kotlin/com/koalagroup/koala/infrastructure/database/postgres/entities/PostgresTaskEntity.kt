@@ -9,6 +9,8 @@ import jakarta.persistence.Table
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.UpdateTimestamp
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Query
+import org.springframework.data.repository.query.Param
 import java.time.Instant
 import java.util.UUID
 
@@ -48,4 +50,7 @@ class PostgresTaskEntity(
 
 interface PostgresTaskJpaRepository : JpaRepository<PostgresTaskEntity, UUID> {
     fun findAllByStageIdOrderBySortOrderAscIdAsc(stageId: UUID): List<PostgresTaskEntity>
+
+    @Query("select max(task.sortOrder) from PostgresTaskEntity task where task.stageId = :stageId")
+    fun findMaxSortOrderByStageId(@Param("stageId") stageId: UUID): Int?
 }

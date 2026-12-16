@@ -17,4 +17,9 @@ class CurrentActor {
         if (authentication is AnonymousAuthenticationToken || !authentication.isAuthenticated) return null
         return runCatching { UUID.fromString(authentication.name) }.getOrNull()
     }
+
+    fun hasRole(role: String): Boolean =
+        SecurityContextHolder.getContext().authentication
+            ?.authorities
+            ?.any { it.authority == "ROLE_$role" } == true
 }

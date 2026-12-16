@@ -140,6 +140,8 @@ class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/event-news/**")
                 .hasAnyRole("ADMIN", "ORGANISER")
                 .requestMatchers(HttpMethod.POST, "/api/events").hasAnyRole("ORGANISER", "ADMIN")
+                .requestMatchers("/api/events/*/tasks", "/api/events/*/tasks/**", "/api/events/*/stages/*/tasks/order")
+                .hasAnyRole("ORGANISER", "ADMIN")
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/actuator/health").permitAll()
                 .requestMatchers("/api/roles").permitAll()

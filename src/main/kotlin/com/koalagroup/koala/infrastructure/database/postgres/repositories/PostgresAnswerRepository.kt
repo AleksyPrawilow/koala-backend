@@ -28,4 +28,8 @@ class PostgresAnswerRepository(
     @Transactional(readOnly = true)
     override fun findByTeamId(teamId: UUID): List<Answer> =
         answerJpaRepository.findAllByTeamIdOrderByCreatedAtAscIdAsc(teamId).map { it.toDomain() }
+
+    @Transactional(readOnly = true)
+    override fun existsByTaskId(taskId: UUID): Boolean =
+        answerJpaRepository.existsByTaskId(taskId)
 }

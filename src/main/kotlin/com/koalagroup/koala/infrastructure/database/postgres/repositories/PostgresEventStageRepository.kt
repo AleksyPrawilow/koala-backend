@@ -21,6 +21,10 @@ class PostgresEventStageRepository(
     override fun findById(id: UUID): EventStage? =
         stageJpaRepository.findById(id).map { it.toDomain() }.orElse(null)
 
+    @Transactional
+    override fun lockById(id: UUID): EventStage? =
+        stageJpaRepository.findByIdForUpdate(id)?.toDomain()
+
     @Transactional(readOnly = true)
     override fun findByEventIdInOrder(eventId: UUID): List<EventStage> =
         stageJpaRepository.findAllByEventIdOrderBySortOrderAscIdAsc(eventId).map { it.toDomain() }
