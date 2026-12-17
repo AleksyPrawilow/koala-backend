@@ -1,5 +1,6 @@
 package com.koalagroup.koala
 
+import com.koalagroup.koala.domain.exceptions.AnsweringClosedException
 import com.koalagroup.koala.domain.exceptions.CaptainAlreadyInEventException
 import com.koalagroup.koala.domain.exceptions.EventNameTakenException
 import com.koalagroup.koala.domain.exceptions.EventNewsNotFoundException
@@ -122,6 +123,10 @@ class GlobalExceptionHandler {
     @ExceptionHandler(TaskHasAnswersException::class)
     fun handleTaskHasAnswers(ex: TaskHasAnswersException): ResponseEntity<Map<String, Any>> =
         error(HttpStatus.CONFLICT, ex.message)
+
+    @ExceptionHandler(AnsweringClosedException::class)
+    fun handleAnsweringClosed(ex: AnsweringClosedException): ResponseEntity<Map<String, Any>> =
+        error(HttpStatus.BAD_REQUEST, ex.message)
 
     @ExceptionHandler(EventNameTakenException::class)
     fun handleEventNameTaken(ex: EventNameTakenException): ResponseEntity<Map<String, Any>> =

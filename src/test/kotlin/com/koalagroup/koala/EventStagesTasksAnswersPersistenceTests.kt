@@ -1,7 +1,6 @@
 package com.koalagroup.koala
 
 import com.koalagroup.koala.domain.entities.Answer
-import com.koalagroup.koala.domain.entities.AnswerStatus
 import com.koalagroup.koala.domain.entities.EventStage
 import com.koalagroup.koala.domain.entities.Task
 import com.koalagroup.koala.domain.repositories.AnswerRepository
@@ -106,8 +105,7 @@ class EventStagesTasksAnswersPersistenceTests {
             Answer(
                 teamId = teamId,
                 taskId = taskA.id!!,
-                answer = "A team's response",
-                status = AnswerStatus.DRAFT
+                answer = "A team's response"
             )
         )
         assertNotNull(savedAnswer.createdAt)
