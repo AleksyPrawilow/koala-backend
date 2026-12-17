@@ -17,6 +17,10 @@ class PostgresEventStageRepository(
     override fun save(stage: EventStage): EventStage =
         stageJpaRepository.saveAndFlush(stage.toEntity()).toDomain()
 
+    @Transactional
+    override fun saveAll(stages: List<EventStage>): List<EventStage> =
+        stageJpaRepository.saveAllAndFlush(stages.map { it.toEntity() }).map { it.toDomain() }
+
     @Transactional(readOnly = true)
     override fun findById(id: UUID): EventStage? =
         stageJpaRepository.findById(id).map { it.toDomain() }.orElse(null)
