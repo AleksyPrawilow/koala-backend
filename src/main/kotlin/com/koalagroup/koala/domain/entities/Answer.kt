@@ -8,7 +8,6 @@ data class Answer(
     val teamId: UUID,
     val taskId: UUID,
     val answer: String = "",
-    val status: AnswerStatus = AnswerStatus.DRAFT,
     val createdAt: Instant? = null,
     val lastUpdatedAt: Instant? = null
 )

@@ -51,6 +51,12 @@ class TeamServiceTests {
         override fun findByCaptainId(captainId: UUID): List<Team> =
             teams.filter { it.captainId == captainId }
 
+        override fun findByEventIdAndCaptainId(eventId: UUID, captainId: UUID): Team? =
+            teams.find { it.eventId == eventId && it.captainId == captainId }
+
+        override fun lockByEventIdAndCaptainId(eventId: UUID, captainId: UUID): Team? =
+            findByEventIdAndCaptainId(eventId, captainId)
+
         override fun existsByEventIdAndCaptainIdAndStatus(
             eventId: UUID,
             captainId: UUID,

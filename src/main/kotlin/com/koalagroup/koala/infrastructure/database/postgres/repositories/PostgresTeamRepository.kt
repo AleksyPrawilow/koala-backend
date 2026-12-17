@@ -20,6 +20,12 @@ class PostgresTeamRepository(
     override fun findByCaptainId(captainId: UUID): List<Team> =
         teamJpaRepository.findByCaptainIdOrderByCreatedAtDesc(captainId).map { it.toDomain() }
 
+    override fun findByEventIdAndCaptainId(eventId: UUID, captainId: UUID): Team? =
+        teamJpaRepository.findByEventIdAndCaptainId(eventId, captainId)?.toDomain()
+
+    override fun lockByEventIdAndCaptainId(eventId: UUID, captainId: UUID): Team? =
+        teamJpaRepository.findByEventIdAndCaptainIdForUpdate(eventId, captainId)?.toDomain()
+
     override fun existsByEventIdAndCaptainIdAndStatus(eventId: UUID, captainId: UUID, status: TeamStatus): Boolean =
         teamJpaRepository.existsByEventIdAndCaptainIdAndStatus(eventId, captainId, status)
 

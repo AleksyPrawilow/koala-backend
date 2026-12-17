@@ -9,12 +9,16 @@ import jakarta.persistence.Enumerated
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
+import jakarta.persistence.LockModeType
 import jakarta.persistence.Table
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.annotations.UpdateTimestamp
 import org.hibernate.type.SqlTypes
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
+import org.springframework.data.jpa.repository.Query
+import org.springframework.data.repository.query.Param
 import java.time.Instant
 import java.util.UUID
 
@@ -65,6 +69,15 @@ class PostgresTeamEntity(
 
 interface PostgresTeamJpaRepository : JpaRepository<PostgresTeamEntity, UUID> {
     fun findByCaptainIdOrderByCreatedAtDesc(captainId: UUID): List<PostgresTeamEntity>
+    fun findByEventIdAndCaptainId(eventId: UUID, captainId: UUID): PostgresTeamEntity?
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select team from PostgresTeamEntity team where team.eventId = :eventId and team.captainId = :captainId")
+    fun findByEventIdAndCaptainIdForUpdate(
+        @Param("eventId") eventId: UUID,
+        @Param("captainId") captainId: UUID
+    ): PostgresTeamEntity?
+
     fun existsByEventIdAndCaptainIdAndStatus(eventId: UUID, captainId: UUID, status: TeamStatus): Boolean
     fun existsByEventIdAndNameIgnoreCase(eventId: UUID, name: String): Boolean
     fun existsByEventIdAndCaptainId(eventId: UUID, captainId: UUID): Boolean

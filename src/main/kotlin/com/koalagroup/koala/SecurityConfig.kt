@@ -144,6 +144,7 @@ class SecurityConfig {
                 .hasAnyRole("USER", "ORGANISER", "ADMIN")
                 .requestMatchers("/api/events/*/tasks", "/api/events/*/tasks/**", "/api/events/*/stages/*/tasks/order")
                 .hasAnyRole("ORGANISER", "ADMIN")
+                .requestMatchers("/api/events/*/answers").hasRole("USER")
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/actuator/health").permitAll()
                 .requestMatchers("/api/roles").permitAll()

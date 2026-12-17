@@ -8,7 +8,6 @@ fun Answer.toEntity(): PostgresAnswerEntity =
         teamId = teamId,
         taskId = taskId,
         answer = answer,
-        status = status,
         createdAt = createdAt,
         lastUpdatedAt = lastUpdatedAt,
         id = id
@@ -20,7 +19,6 @@ fun PostgresAnswerEntity.toDomain(): Answer =
         teamId = teamId,
         taskId = taskId,
         answer = answer,
-        status = status,
         createdAt = createdAt,
         lastUpdatedAt = lastUpdatedAt
     )

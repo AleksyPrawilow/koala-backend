@@ -1,10 +1,7 @@
 package com.koalagroup.koala.infrastructure.database.postgres.entities
 
-import com.koalagroup.koala.domain.entities.AnswerStatus
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
-import jakarta.persistence.EnumType
-import jakarta.persistence.Enumerated
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
@@ -26,10 +23,6 @@ class PostgresAnswerEntity(
 
     @Column(nullable = false, columnDefinition = "text")
     var answer: String = "",
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    var status: AnswerStatus = AnswerStatus.DRAFT,
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
