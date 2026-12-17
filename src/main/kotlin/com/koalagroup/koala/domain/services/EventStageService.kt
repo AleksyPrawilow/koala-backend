@@ -1,0 +1,63 @@
+package com.koalagroup.koala.domain.services
+
+import com.koalagroup.koala.domain.entities.Event
+import com.koalagroup.koala.domain.entities.EventStage
+import com.koalagroup.koala.domain.exceptions.EventNotFoundException
+import com.koalagroup.koala.domain.exceptions.FieldValidationException
+import com.koalagroup.koala.domain.exceptions.ForbiddenOperationException
+import com.koalagroup.koala.domain.repositories.EventRepository
+import com.koalagroup.koala.domain.repositories.EventStageRepository
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.util.UUID
+
+@Service
+class EventStageService(
+    private val eventRepository: EventRepository,
+    private val eventStageRepository: EventStageRepository
+) {
+    @Transactional(readOnly = true)
+    fun listByEvent(eventId: UUID, actorId: UUID?, isAdmin: Boolean): List<EventStage> {
+        requireAccess(eventRepository.findById(eventId), eventId, actorId, isAdmin)
+        return eventStageRepository.findByEventIdInOrder(eventId)
+    }
+
+    /** Adds a stage after the existing ones. */
+    @Transactional
+    fun create(eventId: UUID, actorId: UUID?, isAdmin: Boolean, name: String): EventStage {
+        // Two changes made at the same time would otherwise give two stages the same position.
+        requireAccess(eventRepository.lockById(eventId), eventId, actorId, isAdmin)
+        val lastStage = eventStageRepository.findByEventIdInOrder(eventId).lastOrNull()
+        return eventStageRepository.save(
+            EventStage(
+                eventId = eventId,
+                name = name.trim(),
+                sortOrder = lastStage?.sortOrder?.plus(1) ?: 0
+            )
+        )
+    }
+
+    /** Sets the order of stages. The list must contain every stage of the event exactly once. */
+    @Transactional
+    fun reorder(eventId: UUID, actorId: UUID?, isAdmin: Boolean, orderedStageIds: List<UUID>): List<EventStage> {
+        requireAccess(eventRepository.lockById(eventId), eventId, actorId, isAdmin)
+        val stagesById = eventStageRepository.findByEventIdInOrder(eventId).associateBy { it.id!! }
+        if (orderedStageIds.size != stagesById.size || orderedStageIds.toSet() != stagesById.keys) {
+            throw FieldValidationException(mapOf("stageIds" to "Provide each stage in this event exactly once."))
+        }
+
+        eventStageRepository.saveAll(
+            orderedStageIds.mapIndexed { index, id -> stagesById.getValue(id).copy(sortOrder = index) }
+        )
+        return eventStageRepository.findByEventIdInOrder(eventId)
+    }
+
+    private fun requireAccess(event: Event?, eventId: UUID, actorId: UUID?, isAdmin: Boolean) {
+        if (event == null) {
+            throw EventNotFoundException("Event $eventId was not found.")
+        }
+        if (!isAdmin && (actorId == null || event.createdBy != actorId)) {
+            throw ForbiddenOperationException("Only the event organiser can manage its stages.")
+        }
+    }
+}

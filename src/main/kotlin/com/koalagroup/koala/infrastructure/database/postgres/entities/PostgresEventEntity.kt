@@ -9,10 +9,14 @@ import jakarta.persistence.Enumerated
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
+import jakarta.persistence.LockModeType
 import jakarta.persistence.Table
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.UpdateTimestamp
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
+import org.springframework.data.jpa.repository.Query
+import org.springframework.data.repository.query.Param
 import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -68,6 +72,10 @@ class PostgresEventEntity(
 )
 
 interface PostgresEventJpaRepository : JpaRepository<PostgresEventEntity, UUID> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select event from PostgresEventEntity event where event.id = :id")
+    fun findByIdForUpdate(@Param("id") id: UUID): PostgresEventEntity?
+
     fun existsByNameIgnoreCase(name: String): Boolean
     fun findAllByStatusOrderByStartDateAscNameAsc(status: EventStatus): List<PostgresEventEntity>
 }

@@ -25,6 +25,11 @@ class PostgresEventRepository(
         return jpaRepository.findById(id).map { it.toDomain() }.orElse(null)
     }
 
+    @Transactional
+    override fun lockById(id: UUID): Event? {
+        return jpaRepository.findByIdForUpdate(id)?.toDomain()
+    }
+
     @Transactional(readOnly = true)
     override fun findByStatusOrderByStartDateAsc(status: EventStatus): List<Event> {
         return jpaRepository.findAllByStatusOrderByStartDateAscNameAsc(status).map { it.toDomain() }
