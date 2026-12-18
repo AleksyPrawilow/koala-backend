@@ -3,10 +3,14 @@ package com.koalagroup.koala.domain.services
 import com.koalagroup.koala.domain.entities.Event
 import com.koalagroup.koala.domain.entities.EventStage
 import com.koalagroup.koala.domain.exceptions.EventNotFoundException
+import com.koalagroup.koala.domain.exceptions.EventStageNotFoundException
 import com.koalagroup.koala.domain.exceptions.FieldValidationException
 import com.koalagroup.koala.domain.exceptions.ForbiddenOperationException
+import com.koalagroup.koala.domain.exceptions.TaskHasAnswersException
+import com.koalagroup.koala.domain.repositories.AnswerRepository
 import com.koalagroup.koala.domain.repositories.EventRepository
 import com.koalagroup.koala.domain.repositories.EventStageRepository
+import com.koalagroup.koala.domain.repositories.TaskRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
@@ -14,7 +18,9 @@ import java.util.UUID
 @Service
 class EventStageService(
     private val eventRepository: EventRepository,
-    private val eventStageRepository: EventStageRepository
+    private val eventStageRepository: EventStageRepository,
+    private val taskRepository: TaskRepository,
+    private val answerRepository: AnswerRepository
 ) {
     @Transactional(readOnly = true)
     fun listByEvent(eventId: UUID, actorId: UUID?, isAdmin: Boolean): List<EventStage> {
@@ -50,6 +56,36 @@ class EventStageService(
             orderedStageIds.mapIndexed { index, id -> stagesById.getValue(id).copy(sortOrder = index) }
         )
         return eventStageRepository.findByEventIdInOrder(eventId)
+    }
+
+    /** Renames an existing stage in the event. */
+    @Transactional
+    fun update(eventId: UUID, stageId: UUID, actorId: UUID?, isAdmin: Boolean, name: String): EventStage {
+        requireAccess(eventRepository.findById(eventId), eventId, actorId, isAdmin)
+        val stage = eventStageRepository.lockById(stageId)
+            ?.takeIf { it.eventId == eventId }
+            ?: throw EventStageNotFoundException("Stage $stageId was not found in event $eventId.")
+
+        return eventStageRepository.save(stage.copy(name = name.trim()))
+    }
+
+    /** Deletes a stage and its tasks when none of them has any submitted answers. */
+    @Transactional
+    fun delete(eventId: UUID, stageId: UUID, actorId: UUID?, isAdmin: Boolean) {
+        requireAccess(eventRepository.lockById(eventId), eventId, actorId, isAdmin)
+        val stage = eventStageRepository.lockById(stageId)
+            ?.takeIf { it.eventId == eventId }
+            ?: throw EventStageNotFoundException("Stage $stageId was not found in event $eventId.")
+
+        val stageTasks = taskRepository.findByStageIdInOrder(stage.id!!)
+        if (stageTasks.any { answerRepository.existsByTaskId(it.id!!) }) {
+            throw TaskHasAnswersException(
+                "Stage $stageId cannot be deleted because one of its tasks has submitted answers."
+            )
+        }
+
+        stageTasks.forEach { taskRepository.deleteById(it.id!!) }
+        eventStageRepository.deleteById(stage.id)
     }
 
     private fun requireAccess(event: Event?, eventId: UUID, actorId: UUID?, isAdmin: Boolean) {

@@ -9,4 +9,5 @@ interface EventStageRepository {
     fun findById(id: UUID): EventStage?
     fun lockById(id: UUID): EventStage?
     fun findByEventIdInOrder(eventId: UUID): List<EventStage>
+    fun deleteById(id: UUID)
 }

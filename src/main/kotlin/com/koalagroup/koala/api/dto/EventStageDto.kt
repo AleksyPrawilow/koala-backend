@@ -13,6 +13,12 @@ data class CreateEventStageRequest(
     var name: String? = null
 )
 
+data class UpdateEventStageRequest(
+    @field:NotBlank(message = "Stage name is required.")
+    @field:Size(max = 255, message = "Stage name cannot exceed 255 characters.")
+    var name: String? = null
+)
+
 data class ReorderEventStagesRequest(
     @field:NotNull(message = "Stage ids are required.")
     @field:Schema(description = "Every stage id in this event, in the desired order.")

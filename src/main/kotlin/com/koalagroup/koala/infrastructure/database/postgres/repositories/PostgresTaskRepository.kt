@@ -36,5 +36,6 @@ class PostgresTaskRepository(
     @Transactional
     override fun deleteById(id: UUID) {
         taskJpaRepository.deleteById(id)
+        taskJpaRepository.flush()
     }
 }
