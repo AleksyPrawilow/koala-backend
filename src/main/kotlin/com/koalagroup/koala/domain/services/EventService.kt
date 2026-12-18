@@ -15,7 +15,7 @@ import java.util.UUID
 class EventService(
     private val eventRepository: EventRepository
 ) {
-    /** Creates a new event as a DRAFT. [actorId] is the organiser creating it. */
+    /** Creates a new event as PUBLISHED. [actorId] is the organiser creating it. */
     @Transactional
     fun create(actorId: UUID?, event: Event): Event {
         val name = event.name.trim()
@@ -23,7 +23,14 @@ class EventService(
         if (eventRepository.existsByName(name)) throw nameTaken(name)
 
         return try {
-            eventRepository.create(event.copy(id = null, name = name, createdBy = actorId))
+            eventRepository.create(
+                event.copy(
+                    id = null,
+                    name = name,
+                    status = EventStatus.PUBLISHED,
+                    createdBy = actorId
+                )
+            )
         } catch (ex: DataIntegrityViolationException) {
             // Another request created an event with the same name in the meantime.
             throw nameTaken(name)

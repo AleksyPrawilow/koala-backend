@@ -129,7 +129,7 @@ class TeamServiceTests {
         )
 
         assertEquals("Matematyczne Koale", created.name)
-        assertEquals(TeamStatus.PENDING, created.status)
+        assertEquals(TeamStatus.APPROVED, created.status)
         assertEquals(1, emailService.sentEmails.size)
 
         val email = emailService.sentEmails.single()

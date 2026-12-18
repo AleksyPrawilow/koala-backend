@@ -148,7 +148,7 @@ class TeamsTests {
             .andExpect(jsonPath("$.schoolId").value(schoolId.toString()))
             .andExpect(jsonPath("$.name").value("Matematyczne Koale"))
             .andExpect(jsonPath("$.captainId").value(captainId.toString()))
-            .andExpect(jsonPath("$.status").value("PENDING"))
+            .andExpect(jsonPath("$.status").value("APPROVED"))
             .andExpect(jsonPath("$.guardianConfirmed").value(false))
             .andExpect(jsonPath("$.members.length()").value(2))
             .andExpect(jsonPath("$.members[0].firstName").value("Michał"))

@@ -114,7 +114,7 @@ class EventsTests {
     // ---- create
 
     @Test
-    fun `organiser creates an event as a draft`() {
+    fun `organiser creates a published event`() {
         create(body())
             .andExpect(status().isCreated)
             .andExpect(header().string("Location", endsWith("/api/events/" + eventJpaRepository.findAll().single().id)))
@@ -122,7 +122,7 @@ class EventsTests {
             .andExpect(jsonPath("$.participantCategory").value("PRIMARY"))
             .andExpect(jsonPath("$.maxTeams").value(30))
             .andExpect(jsonPath("$.participantNotes").value("Prosimy o legitymacje."))
-            .andExpect(jsonPath("$.status").value("DRAFT"))
+            .andExpect(jsonPath("$.status").value("PUBLISHED"))
             .andExpect(jsonPath("$.startDate").value("2026-03-01"))
             .andExpect(jsonPath("$.endDate").value("2026-06-15"))
             .andExpect(jsonPath("$.createdBy").value(organiser.toString()))

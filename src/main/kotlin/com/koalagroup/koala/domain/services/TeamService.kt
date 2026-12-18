@@ -75,7 +75,7 @@ class TeamService(
             name = trimmedName,
             captainId = captainId,
             members = normalizedMembers,
-            status = TeamStatus.PENDING,
+            status = TeamStatus.APPROVED,
             createdBy = captainId
         )
 
@@ -108,7 +108,7 @@ class TeamService(
                 appendLine("- ${member.firstName} ${member.lastName}")
             }
             appendLine()
-            appendLine("Zgłoszenie oczekuje na weryfikację oraz potwierdzenie przez opiekuna drużyny.")
+            appendLine("Drużyna została zatwierdzona i jest widoczna w konkursie.")
             appendLine()
             appendLine("Pozdrawiamy,")
             append("Zespół KOALA")
