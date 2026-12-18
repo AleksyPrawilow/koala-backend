@@ -32,4 +32,10 @@ class PostgresEventStageRepository(
     @Transactional(readOnly = true)
     override fun findByEventIdInOrder(eventId: UUID): List<EventStage> =
         stageJpaRepository.findAllByEventIdOrderBySortOrderAscIdAsc(eventId).map { it.toDomain() }
+
+    @Transactional
+    override fun deleteById(id: UUID) {
+        stageJpaRepository.deleteById(id)
+        stageJpaRepository.flush()
+    }
 }

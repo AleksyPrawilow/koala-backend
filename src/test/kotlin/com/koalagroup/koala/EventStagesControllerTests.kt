@@ -15,6 +15,7 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
 import org.springframework.security.web.FilterChainProxy
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
@@ -171,5 +172,114 @@ class EventStagesControllerTests {
         }
         assertEquals(401, mockMvc.perform(get("/api/events/{eventId}/stages", eventId)).andReturn().response.status)
         assertEquals(1, stages(eventId).size)
+    }
+
+    private fun deleteStage(eventId: UUID, stageId: UUID, role: String = "ORGANISER", actorId: UUID = ownerId) =
+        perform(delete("/api/events/{eventId}/stages/{stageId}", eventId, stageId), role, actorId)
+
+    private fun updateStage(
+        eventId: UUID,
+        stageId: UUID,
+        body: String,
+        role: String = "ORGANISER",
+        actorId: UUID = ownerId
+    ) =
+        perform(
+            put("/api/events/{eventId}/stages/{stageId}", eventId, stageId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body),
+            role,
+            actorId
+        )
+
+    @Test
+    fun `organiser and administrator can rename a stage and invalid updates are rejected`() {
+        val eventId = seedEvent()
+        val otherEventId = seedEvent()
+        create(eventId, """{"name":"Initial"}""")
+        create(otherEventId, """{"name":"Other"}""")
+        val stageId = stages(eventId).single().id!!
+        val otherStageId = stages(otherEventId).single().id!!
+
+        val renamed = updateStage(eventId, stageId, """{"name":"  Renamed Stage  "}""")
+        assertEquals(200, renamed.status)
+        assertTrue(renamed.contentAsString.contains("\"name\":\"Renamed Stage\""))
+        assertEquals("Renamed Stage", stages(eventId).single().name)
+
+        assertEquals(200, updateStage(eventId, stageId, """{"name":"Admin Stage"}""", "ADMIN", UUID.randomUUID()).status)
+        assertEquals("Admin Stage", stages(eventId).single().name)
+
+        assertEquals(400, updateStage(eventId, stageId, "{}").status)
+        assertEquals(400, updateStage(eventId, stageId, """{"name":"  "}""").status)
+        assertEquals(400, updateStage(eventId, stageId, """{"name":"${"x".repeat(256)}"}""").status)
+        assertEquals(404, updateStage(eventId, UUID.randomUUID(), """{"name":"Nope"}""").status)
+        assertEquals(404, updateStage(eventId, otherStageId, """{"name":"Cross"}""").status)
+        assertEquals(403, updateStage(eventId, stageId, """{"name":"Nope"}""", "ORGANISER", UUID.randomUUID()).status)
+        assertEquals(403, updateStage(eventId, stageId, """{"name":"Nope"}""", "USER", UUID.randomUUID()).status)
+        assertEquals(
+            401,
+            mockMvc.perform(
+                put("/api/events/{eventId}/stages/{stageId}", eventId, stageId)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""{"name":"Anon"}""")
+                    .with(csrf())
+            ).andReturn().response.status
+        )
+    }
+
+    @Test
+    fun `organiser can delete a stage along with its tasks`() {
+        val eventId = seedEvent()
+        create(eventId, """{"name":"First"}""")
+        create(eventId, """{"name":"Second"}""")
+        val (firstStageId, secondStageId) = stages(eventId).map { it.id!! }
+        val taskId = UUID.randomUUID()
+        jdbc.update(
+            "INSERT INTO tasks (id, stage_id, title, sort_order) VALUES (?, ?, 'Task 1', 0)",
+            taskId, firstStageId
+        )
+
+        assertEquals(204, deleteStage(eventId, firstStageId).status)
+        assertEquals(listOf(secondStageId), stages(eventId).map { it.id })
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM tasks WHERE id = ?", Int::class.java, taskId))
+    }
+
+    @Test
+    fun `stage with answered task cannot be deleted`() {
+        val eventId = seedEvent()
+        create(eventId, """{"name":"Stage"}""")
+        val stageId = stages(eventId).single().id!!
+        val taskId = UUID.randomUUID()
+        val teamId = UUID.randomUUID()
+        jdbc.update("INSERT INTO tasks (id, stage_id, title, sort_order) VALUES (?, ?, 'Task 1', 0)", taskId, stageId)
+        jdbc.update(
+            "INSERT INTO teams (id, event_id, school_id, name, captain_id) VALUES (?, ?, ?, 'Team', ?)",
+            teamId, eventId, UUID.randomUUID(), ownerId
+        )
+        jdbc.update(
+            "INSERT INTO answers (id, team_id, task_id, answer) VALUES (?, ?, ?, '42')",
+            UUID.randomUUID(), teamId, taskId
+        )
+
+        assertEquals(409, deleteStage(eventId, stageId).status)
+        assertEquals(1, stages(eventId).size)
+    }
+
+    @Test
+    fun `deleting unknown stage or without permission is rejected`() {
+        val eventId = seedEvent()
+        val otherEventId = seedEvent()
+        create(otherEventId, """{"name":"Other"}""")
+        val otherStageId = stages(otherEventId).single().id!!
+
+        assertEquals(404, deleteStage(eventId, UUID.randomUUID()).status)
+        assertEquals(404, deleteStage(eventId, otherStageId).status)
+        assertEquals(403, deleteStage(otherEventId, otherStageId, "ORGANISER", UUID.randomUUID()).status)
+        assertEquals(403, deleteStage(otherEventId, otherStageId, "USER", UUID.randomUUID()).status)
+        assertEquals(
+            401,
+            mockMvc.perform(delete("/api/events/{eventId}/stages/{stageId}", otherEventId, otherStageId).with(csrf()))
+                .andReturn().response.status
+        )
     }
 }
